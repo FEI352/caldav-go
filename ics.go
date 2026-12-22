@@ -84,7 +84,17 @@ func ParseICS(s string) (*Comp, error) {
 		if ln == "" {
 			continue
 		}
-		idx := strings.Index(ln, ":")
+		idx := -1
+		inQ := false
+		for i := 0; i < len(ln); i++ {
+			if ln[i] == 34 { // double quote
+				inQ = !inQ
+			}
+			if ln[i] == 58 && !inQ { // colon outside quotes
+				idx = i
+				break
+			}
+		}
 		if idx < 0 {
 			continue
 		}

@@ -193,3 +193,26 @@ func TestParseMultistatusCalendarHomeSet(t *testing.T) {
 		t.Fatalf("calendar-home-set not parsed: %+v", p)
 	}
 }
+
+func TestParseICSQuotedTZIDColon(t *testing.T) {
+	raw := "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:q@hermes\r\nDTSTART;TZID=\"UTC+08:00\":20261221T093000\r\nDTEND;TZID=\"UTC+08:00\":20261221T095000\r\nSUMMARY:x\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+	root, err := ParseICS(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vevents := root.Walk("VEVENT")
+	if len(vevents) != 1 {
+		t.Fatalf("vevents=%d", len(vevents))
+	}
+	sp := vevents[0].Get("DTSTART")
+	if sp == nil || sp.Value != "20261221T093000" {
+		t.Fatalf("DTSTART prop=%+v", sp)
+	}
+	dv, ok := parseDTValue(sp)
+	if !ok {
+		t.Fatal("parseDTValue failed for quoted TZID")
+	}
+	if h := dv.HKTWall(); h.Format("2006-01-02 15:04") != "2026-12-21 09:30" {
+		t.Fatalf("wall=%s", h.Format("2006-01-02 15:04"))
+	}
+}

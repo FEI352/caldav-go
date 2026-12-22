@@ -37,3 +37,10 @@ Then install over `/usr/local/bin/caldav-go` (back up first).
 Previous binary: `/usr/local/bin/caldav-go.bak-20261222102955`;
 Python originals are kept next to the symlinks as
 `caldav-*.bak-*` files.
+
+ICS line parsing splits name/params from the value at the first
+colon outside double quotes. Servers may emit quoted TZID values
+containing colons (`TZID="UTC+08:00"`); splitting at the first
+colon regardless of quotes garbled DTSTART and silently broke
+reschedule for such events (fixed 2026-12-22, regression test
+`TestParseICSQuotedTZIDColon`).
