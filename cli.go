@@ -69,8 +69,8 @@ func buildEventICS(summary, dateStr, startTime string, durationMin int, desc, rr
 	ev.Props = append(ev.Props, &Prop{Name: "UID", Value: uid})
 	ev.Props = append(ev.Props, &Prop{Name: "SUMMARY", Value: escapeText(summary)})
 	ev.Props = append(ev.Props, &Prop{Name: "DESCRIPTION", Value: escapeText(desc)})
-	ev.Props = append(ev.Props, &Prop{Name: "DTSTART", Params: ";TZID=UTC+08:00", Value: start.Format("20060102T150405")})
-	ev.Props = append(ev.Props, &Prop{Name: "DTEND", Params: ";TZID=UTC+08:00", Value: end.Format("20060102T150405")})
+	ev.Props = append(ev.Props, &Prop{Name: "DTSTART", Params: ";TZID=\"UTC+08:00\"", Value: start.Format("20060102T150405")})
+	ev.Props = append(ev.Props, &Prop{Name: "DTEND", Params: ";TZID=\"UTC+08:00\"", Value: end.Format("20060102T150405")})
 	ev.Props = append(ev.Props, &Prop{Name: "DTSTAMP", Value: time.Now().UTC().Format("20060102T150405Z")})
 	if rruleStr != "" {
 		ev.Props = append(ev.Props, &Prop{Name: "RRULE", Value: canonicalRRule(rruleStr)})
@@ -577,7 +577,7 @@ func runMod(args []string) int {
 				}
 				if tzid != "" {
 					exVal = occHKT.Format("20060102T150405")
-					exParams = ";TZID=" + tzid
+					exParams = ";TZID=\"" + tzid + "\""
 					exPyStr = occHKT.Format("2006-01-02 15:04:05")
 				} else if dv.IsUTC {
 					exVal = occHKT.UTC().Format("20060102T150405Z")

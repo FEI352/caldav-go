@@ -44,3 +44,10 @@ containing colons (`TZID="UTC+08:00"`); splitting at the first
 colon regardless of quotes garbled DTSTART and silently broke
 reschedule for such events (fixed 2026-12-22, regression test
 `TestParseICSQuotedTZIDColon`).
+
+Emitters quote TZID values containing colons
+(`TZID="UTC+08:00"`). Unquoted `TZID=UTC+08:00` is malformed
+iCalendar segment syntax: readers that split a content line at
+the first colon outside quotes misread the DTSTART value, which
+made created events invisible in day-schedule expansion even
+though the server stored them correctly.
