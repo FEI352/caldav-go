@@ -1,0 +1,39 @@
+# caldav-go
+
+Go multicall CalDAV client. One binary dispatched by argv[0]:
+`caldav-push` (create/batch/upsert), `caldav-mod`
+(search/delete/modify/exclude), `caldav-schedule` (day timeline).
+Installed at `/usr/local/bin/caldav-go` with the three names as
+symlinks in `/usr/local/bin/`.
+
+## Calendar discovery contract
+
+Server `https://ching.icu/dav/cal/` (Stalwart on Softbank.Tokyo,
+mesh-first dial 10.144.144.1:443, TLS ServerName stays ching.icu;
+credentials from pass entry `assistant/stalwart/jaupuihing@ching.icu`,
+overridable via `CALDAV_BASE_URL` / `CALDAV_USERNAME`).
+
+Discovery: PROPFIND base -> current-user-principal -> PROPFIND
+principal -> calendar-home-set -> first calendar child of the home
+collection. Stalwart emits `calendar` and `calendar-home-set`
+elements in the CalDAV namespace (`urn:ietf:params:xml:ns:caldav`,
+any prefix); Go xml tags must use that namespace URL, not `DAV:`.
+An earlier build used `DAV:` tags, discovery silently fell back
+to the base collection, PUTs to the base returned 404 while
+`saveEvent` ignored the status and reported success — creates
+were lost and reads came back empty. Fixed 2026-12-22: correct
+namespace tags plus PUT status checking (see
+`TestParseMultistatusCalendarResourcetype`,
+`TestParseMultistatusCalendarHomeSet`, `TestSaveEventHTTPStatus`).
+
+## Build and test
+
+On Chromebook (never build on NY/HK):
+`go test ./... && go build -o caldav-go .`
+Then install over `/usr/local/bin/caldav-go` (back up first).
+
+## Rollback
+
+Previous binary: `/usr/local/bin/caldav-go.bak-20261222102955`;
+Python originals are kept next to the symlinks as
+`caldav-*.bak-*` files.

@@ -123,13 +123,13 @@ type davPropstat struct {
 type davProp struct {
 	Resourcetype   davResourcetype `xml:"DAV: resourcetype"`
 	CurrentUserPrincipal davHrefOnly `xml:"DAV: current-user-principal"`
-	CalendarHomeSet davHrefOnly `xml:"DAV: calendar-home-set"`
+	CalendarHomeSet davHrefOnly `xml:"urn:ietf:params:xml:ns:caldav calendar-home-set"`
 	CalendarData   string `xml:"urn:ietf:params:xml:ns:caldav calendar-data"`
 	DisplayName    string `xml:"DAV: displayname"`
 }
 type davResourcetype struct {
 	Collection *string `xml:"DAV: collection"`
-	Calendar   *string `xml:"DAV: calendar"`
+	Calendar   *string `xml:"urn:ietf:params:xml:ns:caldav calendar"`
 	Principal  *string `xml:"DAV: principal"`
 }
 type davHrefOnly struct {
@@ -328,11 +328,13 @@ func (c *calClient) saveEvent(href, icalStr string) error {
 		}
 		u += "event-" + fmt.Sprint(time.Now().UnixNano()) + ".ics"
 	}
-	_, body, _, err := c.do("PUT", u, []byte(icalStr), "", map[string]string{"Content-Type": "text/calendar; charset=utf-8"})
+	code, body, _, err := c.do("PUT", u, []byte(icalStr), "", map[string]string{"Content-Type": "text/calendar; charset=utf-8"})
 	if err != nil {
 		return err
 	}
-	_ = body
+	if code < 200 || code >= 300 {
+		return fmt.Errorf("PUT HTTP %d: %s", code, string(body))
+	}
 	return nil
 }
 

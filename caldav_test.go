@@ -2,6 +2,8 @@ package main
 
 import (
 	"strings"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -122,5 +124,72 @@ func TestCanonicalRRule(t *testing.T) {
 	got := canonicalRRule("BYDAY=MO;FREQ=WEEKLY;INTERVAL=2")
 	if got != "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO" {
 		t.Fatal(got)
+	}
+}
+
+func TestParseMultistatusCalendarResourcetype(t *testing.T) {
+	// Stalwart emits the calendar element in the CalDAV namespace with a
+	// non-DAV prefix (<A:calendar/>), matching Go xml by namespace URL.
+	body := `<?xml version="1.0" encoding="utf-8"?>
+<D:multistatus xmlns:D="DAV:" xmlns:A="urn:ietf:params:xml:ns:caldav" xmlns:C="urn:ietf:params:xml:ns:caldav">
+  <D:response>
+    <D:href>/dav/cal/jaupuihing%40ching.icu/default/</D:href>
+    <D:propstat>
+      <D:prop><D:resourcetype><D:collection/><A:calendar/></D:resourcetype><D:displayname>Stalwart Calendar</D:displayname></D:prop>
+      <D:status>HTTP/1.1 200 OK</D:status>
+    </D:propstat>
+  </D:response>
+</D:multistatus>`
+	ms, err := parseMultistatus([]byte(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := ms.propOf(0)
+	if p == nil || p.Resourcetype.Calendar == nil {
+		t.Fatalf("calendar resourcetype not parsed: %+v", p)
+	}
+}
+
+func TestSaveEventHTTPStatus(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			w.WriteHeader(405)
+			return
+		}
+		if strings.Contains(r.URL.Path, "good") {
+			w.WriteHeader(201)
+			return
+		}
+		w.WriteHeader(404)
+		w.Write([]byte("not here"))
+	}))
+	t.Cleanup(srv.Close)
+	c := &calClient{base: srv.URL + "/", http: srv.Client(), calURL: srv.URL + "/cal/", calFound: true}
+	if err := c.saveEvent(srv.URL+"/cal/good.ics", "x"); err != nil {
+		t.Fatalf("201 should succeed: %v", err)
+	}
+	if err := c.saveEvent(srv.URL+"/cal/bad.ics", "x"); err == nil || !strings.Contains(err.Error(), "PUT HTTP 404") {
+		t.Fatalf("404 should error, got %v", err)
+	}
+}
+
+func TestParseMultistatusCalendarHomeSet(t *testing.T) {
+	body := `<?xml version="1.0" encoding="utf-8"?>
+<D:multistatus xmlns:D="DAV:" xmlns:A="urn:ietf:params:xml:ns:caldav">
+  <D:response>
+    <D:href>/dav/pal/jaupuihing%40ching.icu/</D:href>
+    <D:propstat>
+      <D:prop><A:calendar-home-set><D:href>/dav/cal/jaupuihing%40ching.icu/</D:href></A:calendar-home-set></D:prop>
+      <D:status>HTTP/1.1 200 OK</D:status>
+    </D:propstat>
+  </D:response>
+</D:multistatus>`
+	ms, err := parseMultistatus([]byte(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := ms.propOf(0)
+	if p == nil || p.CalendarHomeSet.Href == "" {
+		t.Fatalf("calendar-home-set not parsed: %+v", p)
 	}
 }
