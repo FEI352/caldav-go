@@ -230,10 +230,20 @@ func (r *rrule) monthMatch(d time.Time, start time.Time) bool {
 	return d.Day() == start.Day()
 }
 
+// calendarDaysBetween returns the signed number of calendar days from a's local
+// calendar date to b's local calendar date, ignoring clock time and DST offsets.
+func calendarDaysBetween(a, b time.Time) int {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	a0 := time.Date(ay, am, ad, 0, 0, 0, 0, time.UTC)
+	b0 := time.Date(by, bm, bd, 0, 0, 0, 0, time.UTC)
+	return int(b0.Sub(a0) / (24 * time.Hour))
+}
+
 func (r *rrule) dayMatches(d time.Time, start time.Time) bool {
 	switch r.Freq {
 	case "DAILY":
-		diff := int(d.Sub(start).Hours() / 24)
+		diff := calendarDaysBetween(start, d)
 		if diff < 0 || diff%r.Interval != 0 {
 			return false
 		}
@@ -266,9 +276,11 @@ func (r *rrule) dayMatches(d time.Time, start time.Time) bool {
 		return true
 	case "WEEKLY":
 		wkst := weekdayOf(r.Wkst)
-		startWeek := start.AddDate(0, 0, -((int(start.Weekday()) - int(wkst) + 7) % 7))
-		dWeek := d.AddDate(0, 0, -((int(d.Weekday()) - int(wkst) + 7) % 7))
-		weeks := int(dWeek.Sub(startWeek).Hours() / 24 / 7)
+		startDay := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, start.Location())
+		dDay := time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, d.Location())
+		startWeek := startDay.AddDate(0, 0, -((int(start.Weekday()) - int(wkst) + 7) % 7))
+		dWeek := dDay.AddDate(0, 0, -((int(d.Weekday()) - int(wkst) + 7) % 7))
+		weeks := calendarDaysBetween(startWeek, dWeek) / 7
 		if weeks < 0 || weeks%r.Interval != 0 {
 			return false
 		}
@@ -335,7 +347,7 @@ func OccurrencesOnDate(startHKT time.Time, ruleStr string, target time.Time) []t
 	count := 0
 	var out []time.Time
 	// day-step from start date to target date (cap ~55 years of days)
-	days := int(targetDate.Sub(startDate).Hours() / 24)
+	days := calendarDaysBetween(startDate, targetDate)
 	if days > 20000 {
 		return nil
 	}
