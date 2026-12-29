@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/FEI352/caldav-go/caldav"
 )
 
 func main() {
@@ -12,30 +14,30 @@ func main() {
 	var code int
 	switch argv0 {
 	case "caldav-push":
-		code = runPush(args)
+		code = caldav.RunPush(args)
 	case "caldav-mod":
-		code = runMod(args)
+		code = caldav.RunMod(args)
 	case "caldav-schedule":
-		code = runSchedule(args)
+		code = caldav.RunSchedule(args)
 	default:
 		// explicit form: caldav-go push|mod|schedule ...
 		if len(args) == 0 {
-			code = runPush(args)
+			code = caldav.RunPush(args)
 			break
 		}
 		switch args[0] {
 		case "push":
-			code = runPush(args[1:])
+			code = caldav.RunPush(args[1:])
 		case "mod":
-			code = runMod(args[1:])
+			code = caldav.RunMod(args[1:])
 		case "schedule":
-			code = runSchedule(args[1:])
+			code = caldav.RunSchedule(args[1:])
 		default:
 			if strings.HasPrefix(args[0], "-") {
-				code = runPush(args)
+				code = caldav.RunPush(args)
 			} else {
 				// treat as push positional form
-				code = runPush(args)
+				code = caldav.RunPush(args)
 			}
 		}
 	}
