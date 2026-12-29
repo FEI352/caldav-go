@@ -25,3 +25,12 @@ func ListEvents(c *Client) ([]calEvent, error) { return c.listEvents() }
 func RunPush(args []string) int     { return runPush(args) }
 func RunMod(args []string) int      { return runMod(args) }
 func RunSchedule(args []string) int { return runSchedule(args) }
+
+// Event is one raw calendar event (href + ics text + parsed root).
+type Event = calEvent
+
+// SaveEvent writes an event's ics back to its href (PUT).
+func (c *Client) SaveEvent(href, ics string) error { return c.saveEvent(href, ics) }
+
+// DeleteEvent removes the event at href.
+func (c *Client) DeleteEvent(href string) error { return c.deleteEvent(href) }
