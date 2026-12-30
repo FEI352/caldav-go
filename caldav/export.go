@@ -34,3 +34,6 @@ func (c *Client) SaveEvent(href, ics string) error { return c.saveEvent(href, ic
 
 // DeleteEvent removes the event at href.
 func (c *Client) DeleteEvent(href string) error { return c.deleteEvent(href) }
+
+// ListEvents as a method (mirrors the package-level ListEvents helper).
+func (c *Client) ListEvents() ([]Event, error) { return c.listEvents() }
